@@ -70,20 +70,9 @@ export default function Home() {
 
     page.querySelectorAll<HTMLElement>("[data-reveal]").forEach((element) => revealObserver.observe(element));
 
-    const roadmap = page.querySelector<HTMLElement>(".roadmap-track");
-    const roadmapObserver = new IntersectionObserver((entries, observer) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add("is-visible");
-        observer.unobserve(entry.target);
-      });
-    }, { threshold: 0.25 });
-    if (roadmap) roadmapObserver.observe(roadmap);
-
     page.classList.add("motion-ready");
     return () => {
       revealObserver.disconnect();
-      roadmapObserver.disconnect();
       page.classList.remove("motion-ready");
     };
   }, []);
@@ -253,11 +242,8 @@ export default function Home() {
       <footer className="about-footer" id="contact">
         <LiquidField dark />
         <div className="about-footer-content" data-reveal>
-          <h2>Want to talk?</h2>
-          <a className="about-footer-email" href={`mailto:${profile.email}`}>{profile.email}</a>
-          <div>
-            <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
-          </div>
+          <h2>Let&apos;s connect!</h2>
+          <a className="about-footer-link" href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
         </div>
       </footer>
     </main>

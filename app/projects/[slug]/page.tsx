@@ -28,7 +28,8 @@ export async function generateMetadata({ params }: ProjectPageProps) {
 
   return {
     title: `${project.title} | Jacob McCarthy`,
-    description: project.summary
+    description: project.summary,
+    alternates: { canonical: `/projects/${project.slug}` }
   };
 }
 

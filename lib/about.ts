@@ -62,16 +62,3 @@ export const facts = [
   { value: "AI", label: "AI Strategy and Enablement" },
   { value: "Now", label: "AI Deployment Architect" }
 ];
-
-export const education = [
-  {
-    institution: "University of Colorado Boulder",
-    program: "B.S. Business Analytics and Information Management",
-    detail: "Where I learned to connect business questions, data, and decisions. I also completed an international business study abroad."
-  },
-  {
-    institution: "Columbia Executive Education",
-    program: "AI in Business and Finance",
-    detail: "A semester-long course focused on applying AI to business, finance, strategy, and decision-making."
-  }
-];
