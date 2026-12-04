@@ -127,14 +127,13 @@ export default function Home() {
           <div className="roadmap-track" role="list">
             <svg className="roadmap-path" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true">
               <defs>
-                <marker id="roadmap-arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
-                  <path className="roadmap-arrowhead" d="M0,0 L12,6 L0,12 Z" />
+                <marker id="roadmap-arrow" markerWidth="22" markerHeight="18" refX="19" refY="9" orient="auto" markerUnits="userSpaceOnUse">
+                  <path className="roadmap-arrowhead" d="M0,0 L22,9 L0,18 Z" />
                 </marker>
               </defs>
               <path
                 className="roadmap-path-line"
-                pathLength={1}
-                d="M0 128 C72 128 105 62 171 62 C237 62 278 108 343 108 C408 108 455 78 514 78 C580 78 620 142 686 142 C752 142 798 106 857 106 C922 106 967 126 1029 126 C1085 126 1132 108 1190 108"
+                d="M0 128 C72 128 105 62 171 62 C237 62 278 108 343 108 C408 108 455 78 514 78 C580 78 620 142 686 142 C752 142 798 106 857 106 C922 106 967 126 1029 126 C1073 126 1104 121 1134 121"
                 markerEnd="url(#roadmap-arrow)"
               />
             </svg>

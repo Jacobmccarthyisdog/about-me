@@ -5205,15 +5205,6 @@ footer p {
   transform: translate3d(0, 0, 0);
 }
 
-.about-page.motion-ready .roadmap-path-line {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-}
-
-.about-page.motion-ready .roadmap-track.is-visible .roadmap-path-line {
-  animation: roadmap-trace 1.9s ease-out forwards;
-}
-
 .foundation-brain::before {
   animation: brain-halo 9s ease-in-out infinite alternate;
 }
@@ -5221,10 +5212,6 @@ footer p {
 @keyframes hero-arrive {
   from { opacity: 0; transform: translate3d(0, 25px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
-@keyframes roadmap-trace {
-  to { stroke-dashoffset: 0; }
 }
 
 @keyframes brain-halo {
@@ -5245,8 +5232,4 @@ footer p {
     transition: none;
   }
 
-  .about-page.motion-ready .roadmap-path-line {
-    stroke-dashoffset: 0;
-    animation: none;
-  }
 }
