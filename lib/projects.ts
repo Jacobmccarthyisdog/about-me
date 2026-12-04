@@ -25,7 +25,7 @@ export const projects: Project[] = [
     description:
       "Noise to Action turns a year-long portfolio experiment into a readable live dashboard. It tracks six model-derived portfolios, two Python-random controls, and two market benchmarks from a shared February 2026 inception through the study’s planned conclusion in January 2027.",
     liveUrl: "https://noise-to-action.vercel.app",
-    previewImage: "/projects/noise-to-action-preview.jpg",
+    previewImage: "/projects/noise-to-action-preview-20261204.jpg",
     tags: ["Python", "Next.js", "LLM Research", "Finance"],
     year: "2026",
     challenge:
