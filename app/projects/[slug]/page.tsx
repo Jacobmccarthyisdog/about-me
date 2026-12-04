@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProject, projects } from "@/lib/projects";
 import { NoiseToActionCaseStudy } from "./noise-to-action-case-study";
+import { SiteNav } from "@/app/site-nav";
 
 type ProjectPageProps = {
   params: Promise<{
@@ -21,12 +22,12 @@ export async function generateMetadata({ params }: ProjectPageProps) {
 
   if (!project) {
     return {
-      title: "Project not found | Jacob, Technically"
+      title: "Project not found | Jacob McCarthy"
     };
   }
 
   return {
-    title: `${project.title} | Jacob, Technically`,
+    title: `${project.title} | Jacob McCarthy`,
     description: project.summary
   };
 }
@@ -44,54 +45,85 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   }
 
   return (
-    <main>
-      <nav className="back-nav" aria-label="Project navigation">
-        <Link href="/">Back to projects</Link>
-      </nav>
-
-      <article className="project-detail">
-        <header className="detail-hero">
-          <p className="kicker">{project.status}</p>
-          <h1>{project.title}</h1>
-          <p className="lede">{project.description}</p>
-          <div className="hero-meta detail-meta">
-            <span>{project.year}</span>
-            {project.tags.slice(0, 3).map((tag) => (
-              <span key={tag}>{tag}</span>
-            ))}
+    <main className="project-shell">
+      <SiteNav />
+      <article className="project-story">
+        <header className="project-hero">
+          <div className="project-hero-copy">
+            <h1>Raw statements. One dashboard.</h1>
+            <p className="project-lede">{project.description}</p>
+            <div className="project-hero-actions">
+              <a className="button button-coral" href="#project-story">Explore the project</a>
+              {project.liveUrl ? <a className="text-link" href={project.liveUrl} target="_blank" rel="noreferrer">Open live dashboard</a> : null}
+            </div>
           </div>
-          {project.liveUrl ? (
-            <a className="primary-link" href={project.liveUrl} target="_blank" rel="noreferrer">
-              Open live project
-            </a>
-          ) : (
-            <span className="muted-link">Live link coming soon</span>
-          )}
+          {project.previewImage ? <figure className="project-hero-visual">
+            <img src={project.previewImage} alt="Personal finance dashboard preview showing a net worth trend, monthly values, and account activity." />
+            <figcaption>Dashboard preview · sample data</figcaption>
+          </figure> : null}
         </header>
 
-        <section className="detail-grid" aria-label={`${project.title} details`}>
-          <div className="detail-panel">
-            <p className="section-label">Challenge</p>
-            <p>{project.challenge}</p>
+        <section className="project-context" id="project-story" aria-label="Project story">
+          <div className="project-context-heading">
+            <h2>The useful data is scattered.</h2>
           </div>
-          <div className="detail-panel">
-            <p className="section-label">Approach</p>
+          <div className="project-context-body">
+            <p>{project.challenge}</p>
             <p>{project.approach}</p>
           </div>
         </section>
 
-        <section className="next-steps" aria-labelledby="next-steps-title">
-          <p className="section-label">Next</p>
-          <h2 id="next-steps-title">What I would improve or add</h2>
-          <div className="insight-list">
-            {project.nextSteps.map((step) => (
-              <div className="insight-row" key={step}>
-                <span aria-hidden="true" />
-                <p>{step}</p>
-              </div>
-            ))}
+        <section className="project-flow" aria-labelledby="flow-title">
+          <div className="project-flow-heading">
+            <h2 id="flow-title">Two paths. One data model.</h2>
+          </div>
+          <div className="project-flow-map" aria-label="Statement imports feed the dashboard today; account API connections are a planned second path into the same data model">
+            <div className="flow-sources">
+              <div className="flow-node"><h3>Statements</h3><p>PDF, CSV, XLSX · working import path</p></div>
+              <div className="flow-node flow-node-planned"><h3>Account APIs</h3><p>Planned direct connection path</p></div>
+            </div>
+            <div className="flow-merge" aria-hidden="true"><span /></div>
+            <div className="flow-node flow-transform"><h3>Parse. Check. Combine.</h3><p>Normalize transactions into one data model</p></div>
+            <div className="flow-arrow" aria-hidden="true" />
+            <div className="flow-node flow-output"><h3>Dashboard</h3><p>Net worth, cash flow, spending, transfers, investments</p></div>
           </div>
         </section>
+
+        <section className="project-technical" aria-labelledby="project-technical-title">
+          <h2 id="project-technical-title">What happens between upload and chart.</h2>
+          <div className="project-technical-list">
+            <article>
+              <h3>Find the right parser.</h3>
+              <p>The importer tracks source files by hash. For text-based PDFs, <code>pypdf</code> extracts the text and statement signatures select a source-specific parser. CSV and Excel exports use their own row readers.</p>
+            </article>
+            <article>
+              <h3>Make the records comparable.</h3>
+              <p>Parsing produces a shared transaction shape. Dates, amounts, account types, directions, and categories are normalized; quality rules flag invalid or missing months and separate balances from cash-flow activity. Planned API connections would map into these same fields.</p>
+            </article>
+            <article>
+              <h3>Calculate, then publish.</h3>
+              <p>Pandas builds the cash-flow, spending, investment, and net-worth views. A build script exports the computed data as JSON, which the hosted dashboard reads to render its charts and tables.</p>
+            </article>
+          </div>
+        </section>
+
+        <section className="project-next" aria-labelledby="next-steps-title">
+          <div>
+            <h2 id="next-steps-title">What I would improve next.</h2>
+          </div>
+          <ul>
+            {project.nextSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ul>
+        </section>
+        <footer className="project-ending">
+          <h2>Explore the live dashboard.</h2>
+          <div>
+            {project.liveUrl ? <a className="button button-coral" href={project.liveUrl} target="_blank" rel="noreferrer">Explore the live project</a> : null}
+            <Link className="text-link" href="/#projects">See another project</Link>
+          </div>
+        </footer>
       </article>
     </main>
   );

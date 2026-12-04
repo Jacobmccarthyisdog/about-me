@@ -1,10 +1,16 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { ScrollStart } from "./scroll-start";
 
 export const metadata: Metadata = {
-  title: "Jacob, Technically",
+  title: "Jacob McCarthy | About & Projects",
   description:
-    "A clean portfolio of Jacob's projects, prototypes, and practical technology experiments."
+    "Jacob McCarthy is a curious builder working across AI strategy, data, product, and deployment. Explore his background and projects."
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1
 };
 
 export default function RootLayout({
@@ -14,7 +20,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <ScrollStart />
+        {children}
+      </body>
     </html>
   );
 }

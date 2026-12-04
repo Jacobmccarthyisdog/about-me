@@ -1,4 +1,4 @@
-# Jacob, Technically
+# Jacob McCarthy
 
 A clean personal project portfolio built with Next.js and designed for Vercel.
 

@@ -43,21 +43,21 @@ export const projects: Project[] = [
     slug: "universal-extraction-tool-personal-finance-dashboard",
     status: "Live",
     summary:
-      "A financial data extraction pipeline that consolidates API and uploaded statement data into one personal finance dashboard (sample data).",
+      "A personal finance dashboard built from parsed PDF, CSV, and Excel statements, with account API connections planned as a second path into the same data model (sample data).",
     description:
-      "This project connects to available financial APIs, imports unsupported statement files, parses and cleans both streams, then consolidates everything into one dashboard view for net worth, cash movement, spending, transfers, and investments.",
+      "I built the statement-ingestion side of a two-path finance pipeline. Supported PDF, CSV, and Excel files are parsed and checked before Python exports a dashboard-ready snapshot. Direct account API connections are the planned second input.",
     liveUrl: "https://personal-finance-dashboard-demo.vercel.app",
     previewImage: "/projects/sankey-personal-finance-preview.png",
     tags: ["Extraction", "Personal Finance", "Dashboard", "Data Pipeline"],
     year: "2026",
     challenge:
-      "Personal finance data lives in too many places: API-connected accounts, monthly statements, exports, and file formats that do not naturally fit together.",
+      "A complete financial picture can require both connected accounts and uploaded statements. Checking, credit-card, brokerage, and retirement data use different layouts and definitions; they need one transaction model that avoids counting a card payment and its underlying purchases twice.",
     approach:
-      "The backend gathers available monthly statement data through financial APIs, accepts uploads for anything not available programmatically, parses those files, then cleans, consolidates, and transforms the combined data before it reaches the dashboard.",
+      "The working path reads text-based PDFs with pypdf and routes them to account-specific parsers; CSV and XLSX files take separate parsing paths. It normalizes transactions, applies quality flags, and computes cash flow and net worth before exporting JSON. A future API adapter would feed connected-account transactions into that same model.",
     nextSteps: [
-      "Expand supported upload formats and statement patterns.",
-      "Add clearer import review and reconciliation steps.",
-      "Document the full extraction-to-dashboard data flow."
+      "Connect supported financial account APIs to the shared transaction model.",
+      "Add OCR for scanned or image-only statements.",
+      "Add clearer import review and reconciliation steps."
     ]
   }
 ];

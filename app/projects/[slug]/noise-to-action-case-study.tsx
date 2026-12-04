@@ -1,104 +1,121 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Project } from "@/lib/projects";
+import { SiteNav } from "@/app/site-nav";
 
-type StageKey = "acquire" | "clean" | "analyze" | "communicate";
-
-const stages: Array<{
-  key: StageKey;
-  number: string;
-  verb: string;
-  title: string;
-  body: string;
-  evidence: string;
-  signal: string;
-}> = [
+const architecture = [
   {
-    key: "acquire",
-    number: "01",
-    verb: "Acquire",
-    title: "Build the portfolio set.",
-    body:
-      "I gave the same constrained prompt to GPT-4o and Gemini 2.0 at three sampling depths: 10, 50, and 100 responses. This tested stability versus drift. Every response selected exactly five stocks and split $1,000 evenly across them. At each depth, I consolidated the responses using both ticker frequency and accumulated portfolio weight, then formed one final $1,000 portfolio. I also generated two independent random-control portfolios in Python.",
-    evidence: "Confirmed by the fixed prompt, model versions, aggregation method, and Python control design.",
-    signal: "Responses → 6 model portfolios + 2 controls"
+    key: "prompt",
+    label: "Prompt runner",
+    phase: "Build the experiment",
+    title: "I batch-looped one prompt through two models.",
+    body: "I wrote a Python script that looped the exact same constrained stock-picking prompt in batches through GPT-4o and Gemini 2.0: 10, 50, and 100 runs per model. The script collected those response sets for the ticker and weight aggregation that produced the portfolios.",
+    flow: ["One fixed prompt", "Python batch loops", "Response sets"],
+    note: "The prompt asked for five US-listed securities and an even split of a $1,000 budget."
   },
   {
-    key: "clean",
-    number: "02",
-    verb: "Clean",
-    title: "Turn the portfolio set into a dependable dataset.",
-    body:
-      "The backend validates ticker symbols and allocations, standardizes every portfolio into one schema, and converts the fixed dollar amounts into fractional shares using the February 5 closing price. It then ingests daily Yahoo Finance closes, checks the expected columns, and repairs missing histories so every portfolio can flow through the same downstream calculations.",
-    evidence: "Verified in config.py, data_loader.py, and the documented configuration-to-ingestion architecture.",
-    signal: "Portfolio definitions → analysis-ready data"
+    key: "portfolios",
+    label: "Portfolio builder",
+    phase: "Build the experiment",
+    title: "Then I had to turn messy answers into actual portfolios.",
+    body: "The responses were not the portfolios. I consolidated each model-and-sample group by ticker frequency and accumulated proposed weight, then resolved that evidence into one fixed five-holding portfolio. Six model portfolios came out of that process; two independent Python-random portfolios became controls.",
+    flow: ["Raw responses", "Frequency + weight aggregation", "Six model portfolios"],
+    note: "This one-time construction is separate from the live market refresh. Holdings do not rebalance as prices move."
   },
   {
-    key: "analyze",
-    number: "03",
-    verb: "Analyze",
-    title: "Compute the facts, then explain them.",
-    body:
-      "Deterministic Python logic calculates daily holding values, portfolio returns, rankings, benchmark comparisons, and the drivers behind each result. Only after those metrics exist does GPT-4o mini receive the structured output and turn it into plain-language commentary; the model does not calculate or alter the underlying figures.",
-    evidence: "Verified in calculations.py, insights.py, the scheduled insight job, and the exported dashboard data.",
-    signal: "Deterministic metrics → LLM explanation"
+    key: "prices",
+    label: "Market ingestion",
+    phase: "Refresh the evidence",
+    title: "A scheduled Python job pulls the market into the experiment.",
+    body: "The recurring pipeline requests daily closing-price histories for every holding and for SPY and DIA. It turns yfinance's different response shapes into one date-and-ticker table, coerces prices to numbers, checks required columns, and retries symbols missing from the bulk download.",
+    flow: ["Yahoo Finance closes", "Normalize + validate", "Retry missing tickers"],
+    note: "The job uses the latest available market close; the browser does not call Yahoo Finance."
   },
   {
-    key: "communicate",
-    number: "04",
-    verb: "Communicate",
-    title: "Turn the analysis into a dashboard people can explore.",
-    body:
-      "I designed the dashboard to present the full experiment progressively: scan the current leaderboard, compare all portfolios in the heatmap, select one to follow its path against a benchmark, and inspect the five holdings driving its result. The interface keeps the headline answer and the underlying evidence connected.",
-    evidence: "Verified in the live dashboard source, exported data contract, and stored project preview.",
-    signal: "Rank → compare → select → inspect"
+    key: "math",
+    label: "Calculation engine",
+    phase: "Refresh the evidence",
+    title: "The math is deterministic, all the way down to each holding.",
+    body: "Python divides each original dollar allocation by its first valid inception close to fix the share count. It joins those shares to daily prices, values each position, sums portfolio histories, and calculates returns, rankings, benchmark comparisons, and holding-level drivers. Incomplete latest price rows are held back so they do not distort the comparison.",
+    flow: ["Allocation ÷ inception close = shares", "Shares × daily close = value", "Values → returns + rankings"],
+    note: "These computed figures are the source of truth. No language model performs the portfolio math."
+  },
+  {
+    key: "insights",
+    label: "Insight generator",
+    phase: "Refresh the evidence",
+    title: "The explanation updates when the numbers do.",
+    body: "Once Python has built a structured metrics snapshot, GPT-4o mini interprets it in plain language for the dashboard. The response is normalized into a saved insight record. If the model call or API key fails, the pipeline can still provide a deterministic summary from those same metrics.",
+    flow: ["Computed metrics", "GPT-4o mini commentary", "Saved insight record"],
+    note: "The commentary can change with each refresh; the underlying returns do not depend on it."
+  },
+  {
+    key: "publish",
+    label: "Hosted dashboard",
+    phase: "Publish the result",
+    title: "Everything lands in a dashboard that keeps updating.",
+    body: "A GitHub Actions job checks the US market window, runs the Python refresh on eligible two-hour intervals, and exports histories, holdings, metrics, and the latest insight into one JSON artifact. Committing that artifact can trigger a Vercel deployment. The Next.js dashboard reads the latest published snapshot and lets visitors trace a rank back to its benchmark path and individual holdings.",
+    flow: ["Scheduled Python refresh", "Dashboard JSON", "Next.js on Vercel"],
+    note: "Market and LLM credentials stay in the job, outside the visitor's browser."
   }
-];
-
-const previewRows = [
-  { ticker: "DOC", initial: "$492.08", current: "$654.63", change: "33.03%", tone: "positive" },
-  { ticker: "PANW", initial: "$206.08", current: "$446.43", change: "116.63%", tone: "positive" },
-  { ticker: "ADM", initial: "$246.84", current: "$329.42", change: "33.46%", tone: "positive" },
-  { ticker: "SMCI", initial: "$45.01", current: "$44.59", change: "−0.94%", tone: "negative" },
-  { ticker: "NRG", initial: "$9.99", current: "$9.68", change: "−3.09%", tone: "negative" }
-];
+] as const;
 
 export function NoiseToActionCaseStudy({ project }: { project: Project }) {
-  const [activeStage, setActiveStage] = useState<StageKey>("acquire");
-  const stage = stages.find((item) => item.key === activeStage) ?? stages[0];
+  const [activeStep, setActiveStep] = useState(0);
+  const journeyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const steps = Array.from(journeyRef.current?.querySelectorAll<HTMLElement>(".architecture-step") ?? []);
+    if (!steps.length) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) entry.target.classList.add("is-visible");
+      }
+    }, { rootMargin: "0px 0px -12% 0px", threshold: 0.08 });
+    steps.forEach((step) => observer.observe(step));
+    journeyRef.current?.classList.add("is-enhanced");
+
+    let frame = 0;
+    const updateActive = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const marker = window.innerHeight * 0.44;
+        let current = 0;
+        steps.forEach((step, index) => {
+          if (step.getBoundingClientRect().top <= marker) current = index;
+        });
+        steps.slice(0, current + 1).forEach((step) => step.classList.add("is-visible"));
+        setActiveStep(current);
+      });
+    };
+    updateActive();
+    window.addEventListener("scroll", updateActive, { passive: true });
+    window.addEventListener("resize", updateActive);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", updateActive);
+      window.removeEventListener("resize", updateActive);
+    };
+  }, []);
 
   return (
     <main className="case-shell">
-      <nav className="case-nav" aria-label="Project navigation">
-        <Link className="case-brand" href="/">
-          <span aria-hidden="true">JT</span>
-          <span>Jacob, Technically</span>
-        </Link>
-        <div className="case-nav-actions">
-          <Link href="/">All projects</Link>
-          {project.liveUrl ? (
-            <a className="button button-dark button-small" href={project.liveUrl} target="_blank" rel="noreferrer">
-              Open live project <span aria-hidden="true">↗</span>
-            </a>
-          ) : null}
-        </div>
-      </nav>
+      <SiteNav />
 
       <article className="case-study">
         <header className="case-hero">
           <div className="case-hero-copy">
-            <div className="case-kicker-row">
-              <p className="kicker">Live experiment · Feb 2026 to Jan 2027</p>
-            </div>
-            <h1>Can an LLM beat the market?</h1>
+            <h1>From market data to a live dashboard.</h1>
             <p className="case-lede">
-              I turned that question into a year-long controlled experiment: sample GPT-4o and Gemini 2.0 hundreds of times, build fixed portfolios from their recurring choices, and track them against passive and random baselines.
+              Noise to Action began with a Python script that batch-looped the same constrained portfolio prompt through two models. I engineered those responses into fixed portfolios, then built an automated pipeline that pulls new market closes, calculates the results, generates fresh commentary, and publishes it all to a live dashboard.
             </p>
             <div className="case-hero-actions">
-              <a className="button button-coral" href="#story">Follow the story <span aria-hidden="true">↓</span></a>
-              <a className="text-link" href="#technical-depth">Skip to technical depth</a>
+              {project.liveUrl ? <a className="button button-coral" href={project.liveUrl} target="_blank" rel="noreferrer">Open the live experiment</a> : null}
+              <a className="text-link" href="#pipeline">See the pipeline</a>
             </div>
           </div>
 
@@ -108,190 +125,110 @@ export function NoiseToActionCaseStudy({ project }: { project: Project }) {
               <em>noise → action</em>
             </div>
             <img src={project.previewImage} alt="Noise to Action dashboard showing a portfolio leaderboard, selected portfolio metrics, benchmark trend, and ticker-level returns." />
-            <figcaption>Interim dashboard snapshot · the experiment remains active through January 2027</figcaption>
+            <figcaption>The live dashboard · results are interim through January 2027</figcaption>
           </figure>
         </header>
 
         <section className="case-thesis" id="story" aria-labelledby="story-title">
-          <p className="section-label">The idea</p>
           <div>
-            <h2 id="story-title">Treat the model as a mirror, not an oracle.</h2>
+            <h2 id="story-title">One answer was never enough.</h2>
             <p>
-              Language models are trained on patterns found across news coverage, articles, company descriptions, public posts, and other market commentary. Any one response can be noisy, so I repeated the same constrained prompt 10, 50, and 100 times to test whether the selected tickers and weights stabilized or meaningfully drifted as the sample grew. I then turned each sampling depth into a fixed portfolio and tracked it against the market and random selections.
+              A single model answer is a poor test. I sampled GPT-4o and Gemini 2.0 at three depths, then aggregated ticker frequency and proposed weight to make six comparable portfolios. That construction was a data engineering project on its own. Once the holdings were fixed, I built the recurring system that keeps prices, calculations, and interpretations current.
             </p>
+            <div className="case-sample-strip" aria-label="Sampling depths and comparison groups">
+              <div><strong>10 / 50 / 100</strong><span>responses per model</span></div>
+              <div><strong>6 + 2</strong><span>model portfolios + random controls</span></div>
+              <div><strong>SPY + DIA</strong><span>market benchmarks</span></div>
+            </div>
           </div>
         </section>
 
-        <section className="workflow-section" aria-labelledby="workflow-title">
+        <section className="workflow-section" id="pipeline" aria-labelledby="workflow-title">
           <div className="case-section-heading">
             <div>
-              <p className="section-label" id="workflow-title">The data journey</p>
-            </div>
-            <p className="section-intro">Choose a stage to follow the work from model sampling and data cleaning through market analysis and public communication.</p>
-          </div>
-
-          <div className="workflow-tabs" role="tablist" aria-label="Data workflow stages">
-            {stages.map((item) => (
-              <button
-                className={item.key === activeStage ? "workflow-tab is-active" : "workflow-tab"}
-                key={item.key}
-                onClick={() => setActiveStage(item.key)}
-                role="tab"
-                aria-selected={item.key === activeStage}
-                aria-controls="workflow-panel"
-                id={`workflow-tab-${item.key}`}
-                type="button"
-              >
-                <span>{item.number}</span>
-                {item.verb}
-              </button>
-            ))}
-          </div>
-
-          <div className="workflow-panel" id="workflow-panel" role="tabpanel" aria-labelledby={`workflow-tab-${stage.key}`}>
-            <div className="workflow-panel-copy">
-              <p className="workflow-verb">{stage.verb}</p>
-              <h3>{stage.title}</h3>
-              <p>{stage.body}</p>
-            </div>
-            <div className="workflow-proof">
-              <p className="micro-label">What supports this</p>
-              <p>{stage.evidence}</p>
-              <span>{stage.signal}</span>
+              <h2 id="workflow-title">It started with a script. Now it runs as a system.</h2>
             </div>
           </div>
-          <p className="evidence-note"><strong>Evidence boundary:</strong> construction details come from the study design and my methodology notes; the market-data and analytics workflow is verified in source. Results shown during 2026 are interim, not a final verdict.</p>
+          <div className="architecture-journey" ref={journeyRef}>
+            <aside className="architecture-map" aria-label="System architecture as the story unfolds">
+              <ol>
+                {architecture.map((step, index) => (
+                  <li className={index === activeStep ? "is-active" : index < activeStep ? "is-past" : ""} key={step.key} aria-current={index === activeStep ? "step" : undefined}>
+                    {(index === 0 || index === 2 || index === 5) && <span className="architecture-map-phase">{step.phase}</span>}
+                    <span className="architecture-map-node" aria-hidden="true" />
+                    <span className="architecture-map-label">{step.label}</span>
+                  </li>
+                ))}
+              </ol>
+            </aside>
+            <div className="architecture-stories">
+              {architecture.map((step) => (
+                <section className="architecture-step" id={`architecture-${step.key}`} key={step.key} aria-label={step.label}>
+                  <h3>{step.title}</h3>
+                  <p className="architecture-step-body">{step.body}</p>
+                  <div className="architecture-step-flow" aria-label={`${step.label} data flow`}>
+                    {step.flow.map((part) => <span key={part}>{part}</span>)}
+                  </div>
+                  <p className="architecture-step-note">{step.note}</p>
+                </section>
+              ))}
+            </div>
+          </div>
         </section>
 
         <section className="artifact-section" aria-labelledby="artifact-title">
-          <div className="case-section-heading">
+          <div className="case-section-heading case-section-heading-solo">
             <div>
-              <p className="section-label">The live readout</p>
-              <h2 id="artifact-title">See who is ahead. Then ask why.</h2>
+              <h2 id="artifact-title">See the result. Follow the evidence.</h2>
             </div>
-            <p className="section-intro">Interim rankings are orientation, not conclusion. Every result opens into its benchmark path and holding-level drivers.</p>
           </div>
-
-          <div className="artifact-grid">
-            <div className="artifact-frame">
-              <div className="artifact-frame-copy">
-                <span>01 · Orient</span>
-                <h3>Find the current leader.</h3>
-                <p>Start with all ten portfolios on equal footing and make their relative price returns visible at a glance.</p>
-              </div>
-              <div className="demo-leader-row">
-                <b>1</b>
-                <span><strong>Random A</strong><small>+$484.76</small></span>
-                <i><em /></i>
-                <strong>48.5%</strong>
-              </div>
-            </div>
-
-            <div className="artifact-frame artifact-frame-wide">
-              <div className="artifact-frame-copy">
-                <span>02 · Explain</span>
-                <h3>Interrogate the result.</h3>
-                <p>Move from an interim rank to the value, benchmark relationship, and five holdings producing it.</p>
-              </div>
-              <div className="demo-dashboard" aria-label="Reconstruction of the stored Noise to Action preview using demonstration values">
-                <div className="demo-metrics">
-                  <div><span>Current value</span><strong>$1,484.76</strong></div>
-                  <div><span>Return</span><strong className="positive">48.48%</strong></div>
-                  <div className="demo-chart">
-                    <span>Trend vs SPY</span>
-                    <svg viewBox="0 0 420 110" role="img" aria-label="Illustrative trend lines based on the stored preview">
-                      <path className="chart-grid" d="M0 28H420M0 58H420M0 88H420" />
-                      <path className="chart-benchmark" d="M0 83 C55 80 70 94 112 78 S166 70 202 75 S252 56 285 68 S342 53 420 60" />
-                      <path className="chart-portfolio" d="M0 82 C54 75 72 94 111 88 S172 74 194 69 S218 30 251 28 S283 49 317 38 S356 31 376 17 S401 25 420 9" />
-                    </svg>
-                  </div>
-                </div>
-                <div className="demo-table-wrap">
-                  <table>
-                    <thead><tr><th>Ticker</th><th>Initial</th><th>Current</th><th>Return</th></tr></thead>
-                    <tbody>
-                      {previewRows.map((row) => (
-                        <tr key={row.ticker}>
-                          <th>{row.ticker}</th><td>{row.initial}</td><td>{row.current}</td><td className={row.tone}>{row.change}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-              <p className="demo-label">Interim reconstruction · values transcribed from the stored dashboard preview, not a final study result</p>
+          <div className="artifact-showcase">
+            <figure className="artifact-screenshot">
+              <img src={project.previewImage} alt="Noise to Action dashboard preview with portfolio leaderboard, selected portfolio, benchmark trend, and holdings." />
+              <figcaption>Dashboard preview · the live version refreshes as the experiment runs</figcaption>
+            </figure>
+            <div className="artifact-notes">
+              <div><h3>See the field.</h3><p>Scan all model portfolios, random controls, and benchmarks before picking a result to investigate.</p></div>
+              <div><h3>Follow the evidence.</h3><p>Compare a portfolio’s path with a benchmark, then inspect the holdings behind its return.</p></div>
+              <div><h3>Read the interpretation.</h3><p>The insight layer puts the latest computed movement into plain language without becoming the source of truth.</p></div>
             </div>
           </div>
         </section>
 
         <section className="technical-section" id="technical-depth" aria-labelledby="technical-title">
-          <div className="case-section-heading">
+          <div className="case-section-heading case-section-heading-solo">
             <div>
-              <p className="section-label" id="technical-title">Optional technical depth</p>
+              <h2 id="technical-title">What runs where.</h2>
             </div>
-            <p className="section-intro">Open the system layer you care about: application architecture, deployment, model sampling, or the market-data pipeline behind every number.</p>
           </div>
-
-          <div className="technical-accordions">
-            <details>
-              <summary><span><b>01</b> Research question and controls</span><i>Open</i></summary>
-              <div className="details-body">
-                <p>The study asks whether portfolios built from repeated LLM responses perform differently from passive and random baselines, and whether the model portfolios stabilize or drift as sampling increases from 10 to 50 to 100 responses. Six model portfolios are compared with two Python-random portfolios plus SPY and DIA. Every non-benchmark portfolio contains five securities, begins with $1,000, and remains unchanged through the January 2027 conclusion.</p>
-                <div className="architecture-flow" aria-label="Experiment comparison groups">
-                  <span>6 model portfolios</span><i>+</i><span>2 random controls</span><i>+</i><span>2 benchmarks</span>
-                </div>
-              </div>
-            </details>
-            <details>
-              <summary><span><b>02</b> Model sampling and portfolio construction</span><i>Open</i></summary>
-              <div className="details-body method-stack">
-                <div className="method-row"><b>Models</b><p>GPT-4o and Gemini 2.0 were the top available models from their respective labs at the time the portfolios were created. GPT-4o mini is used later for dashboard commentary and is not a portfolio-construction model.</p></div>
-                <div className="method-row"><b>Prompt</b><p>One fixed prompt requests exactly five US-listed stocks or ETFs and divides the $1,000 budget evenly across them. It permits no leverage or derivatives and no later rebalancing.</p></div>
-                <div className="method-row"><b>Depths</b><p>Each model is sampled independently 10, 50, and 100 times, producing six narrative-derived portfolio candidates.</p></div>
-                <div className="method-row"><b>Aggregation</b><p>For each model and sampling depth, all responses are consolidated using both how often each ticker appears and the total portfolio weight it accumulates across those responses. The consolidated result becomes one final five-stock portfolio totaling $1,000.</p></div>
-              </div>
-            </details>
-            <details>
-              <summary><span><b>03</b> Market data and calculation pipeline</span><i>Open</i></summary>
-              <div className="details-body method-stack">
-                <div className="method-row"><b>Ingestion</b><p><code>data_loader.py</code> requests daily, unadjusted closes from Yahoo Finance through yfinance. It normalizes single-level and multi-index responses, coerces price fields to numeric values, removes timezone information, and validates that the expected date and ticker columns exist.</p></div>
-                <div className="method-row"><b>Recovery</b><p>The loader first performs a bulk ticker request. If an expected ticker is absent or entirely null, it retries that symbol individually and merges the recovered history into the shared price table.</p></div>
-                <div className="method-row"><b>Inception</b><p>Each fixed allocation is divided by its February 5, 2026 close to establish fractional shares. Those share counts remain fixed, so later portfolio movement comes from market prices rather than rebalancing.</p></div>
-                <div className="method-row"><b>Valuation</b><p><code>calculations.py</code> reshapes the close table into ticker-date rows, joins prices to the fixed holdings, computes each position as shares multiplied by price, and sums positions by portfolio and date.</p></div>
-                <div className="method-row"><b>Returns</b><p>Cumulative price return is calculated from each portfolio's first valid value. The same deterministic layer builds holding snapshots, portfolio rankings, benchmark histories for SPY and DIA, and benchmark-relative comparisons.</p></div>
-                <div className="method-row"><b>Insight layer</b><p>GPT-4o mini receives a structured metrics payload only after the calculations finish. It writes the dashboard commentary, while fallback logic preserves a deterministic summary if the API key is unavailable or generation fails.</p></div>
-                <div className="method-row"><b>Delivery</b><p><code>export_dashboard_data.py</code> serializes the latest histories, summaries, holdings, and insight record into the frontend's static JSON contract. The React client fetches that artifact with caching disabled so a newly deployed refresh is read immediately.</p></div>
-              </div>
-            </details>
-            <details>
-              <summary><span><b>04</b> Tech stack, architecture, and hosting</span><i>Open</i></summary>
-              <div className="details-body method-stack">
-                <div className="method-row"><b>Frontend</b><p>Next.js 16 and React 19 render the interactive dashboard. The client loads a versioned JSON artifact from <code>/data/dashboard.json</code>, then handles portfolio selection, benchmark switching, drilldowns, and chart state in the browser.</p></div>
-                <div className="method-row"><b>Data engine</b><p>Python 3.11 remains the source of truth. pandas and NumPy shape the datasets and calculate the metrics, yfinance retrieves market closes, and the OpenAI Python client generates commentary from an already-computed metrics payload.</p></div>
-                <div className="method-row"><b>Boundary</b><p>The analytics layer exports one static JSON contract into the Next.js public directory. The deployed application does not call Yahoo Finance or OpenAI during a visitor request, which keeps secrets and calculation work outside the browser.</p></div>
-                <div className="method-row"><b>Automation</b><p>A scheduled GitHub Actions workflow checks the weekday US market window, runs the Python jobs on eligible two-hour intervals, regenerates the insight and dashboard artifacts, and commits changes back to the repository.</p></div>
-                <div className="method-row"><b>Hosting</b><p>Vercel builds the <code>web</code> directory as a Next.js project. A committed data refresh can trigger a new deployment, while the OpenAI API key stays in GitHub Actions rather than the Vercel runtime.</p></div>
-                <div className="architecture-flow" aria-label="Dashboard deployment architecture">
-                  <span>Python analytics</span><i>→</i><span>Static JSON contract</span><i>→</i><span>Next.js on Vercel</span>
-                </div>
-              </div>
-            </details>
+          <div className="system-boundaries">
+            <article>
+              <h3>Python owns the data.</h3>
+              <p><code>data_loader.py</code> gets and repairs close histories. <code>calculations.py</code> builds the price, return, benchmark, and holdings datasets. <code>insights.py</code> turns a computed metrics payload into commentary.</p>
+            </article>
+            <article>
+              <h3>Actions owns the refresh.</h3>
+              <p>The scheduled workflow runs the insight and export jobs during eligible market hours. It commits the updated <code>dashboard.json</code> artifact, which can trigger a fresh Vercel build.</p>
+            </article>
+            <article>
+              <h3>The browser owns exploration.</h3>
+              <p>Next.js fetches the published JSON without caching, then handles portfolio selection, benchmark switching, charts, and holdings drilldowns. It receives no market or OpenAI credentials.</p>
+            </article>
           </div>
         </section>
 
         <section className="case-close" aria-labelledby="close-title">
-          <p className="section-label">The takeaway</p>
-          <h2 id="close-title">I turned model noise into a living data product.</h2>
-          <p>I designed the controlled sampling, consolidated repeated LLM outputs into fixed portfolios, built the deterministic Python analytics pipeline, automated the data refresh, and translated the results into a Next.js dashboard hosted on Vercel.</p>
+          <h2 id="close-title">Live now. Still collecting evidence.</h2>
+          <p>The dashboard is hosted and updating while the year-long experiment runs. The pipeline does the financial work; the LLM helps explain it. The final comparison comes in January 2027.</p>
           <div>
-            {project.liveUrl ? <a className="button button-dark" href={project.liveUrl} target="_blank" rel="noreferrer">Explore the live project <span aria-hidden="true">↗</span></a> : null}
+            {project.liveUrl ? <a className="button button-dark" href={project.liveUrl} target="_blank" rel="noreferrer">Explore the live project</a> : null}
             <Link className="text-link" href="/">See another project</Link>
           </div>
         </section>
       </article>
 
       <footer className="case-footer">
-        <div><span>Note</span><p>Interim price returns; not investment advice</p></div>
+        <p>Interim price returns; not investment advice</p>
       </footer>
     </main>
   );
