@@ -60,5 +60,5 @@ export const facts = [
   { value: "Columbia", label: "AI in Business" },
   { value: "AI Ambassador", label: "North American AI Ambassador" },
   { value: "AI", label: "AI Strategy and Enablement" },
-  { value: "Now", label: "AI Deployment Architect" }
+  { value: "Now", label: "Forward Deployed AI Architect" }
 ];
