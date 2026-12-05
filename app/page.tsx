@@ -252,7 +252,7 @@ export default function Home() {
         <div className="project-strips">
           {projects.map((project) => (
             <Link className="project-strip" data-reveal href={`/projects/${project.slug}`} key={project.slug}>
-              <div className="project-strip-image">
+              <div className={`project-strip-image${project.slug === "noise-to-action" ? " project-strip-image--nta" : ""}`}>
                 {project.previewImage ? (
                   <>
                     <img className="project-image-echo project-image-echo-one" src={project.previewImage} alt="" aria-hidden="true" />

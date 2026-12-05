@@ -3339,6 +3339,11 @@ p {
   object-position: top center;
 }
 
+.project-strip-image--nta img {
+  object-fit: contain;
+  background: #d8f0fb;
+}
+
 .project-image-main {
   z-index: 3;
   border: 1px solid rgba(155, 222, 255, 0.62);

@@ -133,7 +133,7 @@ export function NoiseToActionCaseStudy({ project }: { project: Project }) {
               <span /><span /><span />
               <em>noise → action</em>
             </div>
-            <img src={project.previewImage} alt="Noise to Action dashboard showing a portfolio leaderboard, selected portfolio metrics, benchmark trend, and ticker-level returns." />
+            <img src={project.previewImage} alt="Noise to Action dashboard home showing the experiment title, live performance chart, and portfolio ticker." />
             <figcaption>The live dashboard · results are interim through January 2027</figcaption>
           </figure>
         </header>
@@ -194,7 +194,7 @@ export function NoiseToActionCaseStudy({ project }: { project: Project }) {
           </div>
           <div className="artifact-showcase">
             <figure className="artifact-screenshot">
-              <img src={project.previewImage} alt="Noise to Action dashboard preview with portfolio leaderboard, selected portfolio, benchmark trend, and holdings." />
+              <img src="/projects/noise-to-action-preview-20261204.jpg" alt="Noise to Action dashboard preview with portfolio leaderboard, selected portfolio, benchmark trend, and holdings." />
               <figcaption>Dashboard preview · the live version refreshes as the experiment runs</figcaption>
             </figure>
             <div className="artifact-notes">
