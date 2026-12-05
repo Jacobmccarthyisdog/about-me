@@ -4,7 +4,7 @@ import { ScrollStart } from "./scroll-start";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.jacob-mccarthy.com"),
-  title: "Jacob McCarthy | About & Projects",
+  title: "Jacob McCarthy",
   description:
     "Jacob McCarthy is a curious builder working across AI strategy, data, product, and deployment. Explore his background and projects.",
   alternates: { canonical: "/" }
