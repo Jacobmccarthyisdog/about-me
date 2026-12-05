@@ -4909,6 +4909,19 @@ p {
   outline-offset: 3px;
 }
 
+@media (max-width: 700px) {
+  .contact-card-close {
+    position: static;
+    margin: -12px -12px 10px auto;
+  }
+}
+
+@media (max-width: 350px) {
+  .contact-card-email {
+    font-size: .95rem;
+  }
+}
+
 /* A compact scroll journey replaces the desktop road on narrow screens. */
 @media (max-width: 700px) {
   .about-facts {
