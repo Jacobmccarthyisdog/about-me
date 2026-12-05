@@ -17,6 +17,19 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    title: "Worth the Drive?",
+    slug: "worth-the-drive",
+    status: "In progress",
+    summary: "A Colorado mountain briefing that compares Ikon and Epic destinations using live forecasts, drive context, and source-aware scoring.",
+    description: "A personal decision tool inspired by years on snow: where should a Denver rider go tomorrow? The live app covers twelve Colorado pass destinations and shows the evidence behind each mountain. Recommendation scoring stays withheld until official resort reports and routing inputs are complete.",
+    liveUrl: "https://worth-the-drive-eta.vercel.app",
+    tags: ["Next.js", "Weather Data", "Decision Tool", "Colorado"],
+    year: "2026",
+    challenge: "Forecasts, resort reports, snowpack stations, and driving conditions update on different schedules and describe different things. A confident answer needs a clear definition of each metric and a visible account of missing data.",
+    approach: "The first release connects official NWS forecasts to twelve Colorado pass destinations, uses a fixed Denver departure, and defines a deterministic powder-first score with hard eligibility rules. Resort and route inputs must be verified before a mountain can be ranked.",
+    nextSteps: ["Complete permitted official resort report adapters.", "Add representative SNOTEL and CDOT corridor observations.", "Provision routing and database credentials, then enable bounded AI explanations."]
+  },
+  {
     title: "Noise to Action",
     slug: "noise-to-action",
     status: "Live",
