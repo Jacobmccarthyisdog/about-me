@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { LiquidField } from "./liquid-field";
 import { SiteNav } from "./site-nav";
+import { ContactCard } from "./contact-card";
 import { facts, profile, story, workItems } from "@/lib/about";
 import { projects } from "@/lib/projects";
 
@@ -77,6 +78,38 @@ export default function Home() {
     };
   }, []);
 
+  useEffect(() => {
+    const track = document.querySelector<HTMLElement>(".roadmap-track");
+    if (!track) return;
+
+    const milestones = Array.from(track.querySelectorAll<HTMLElement>("[role='listitem']"));
+    let frame = 0;
+    track.classList.add("is-enhanced");
+
+    const updateJourney = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (window.innerWidth > 700) return;
+        const marker = window.innerHeight * 0.68;
+        const bounds = track.getBoundingClientRect();
+        const progress = Math.max(0, Math.min(1, (marker - bounds.top - 28) / Math.max(1, bounds.height - 72)));
+        track.style.setProperty("--journey-progress", String(progress));
+        milestones.forEach((milestone) => {
+          milestone.classList.toggle("is-reached", milestone.getBoundingClientRect().top < marker);
+        });
+      });
+    };
+
+    updateJourney();
+    window.addEventListener("scroll", updateJourney, { passive: true });
+    window.addEventListener("resize", updateJourney);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", updateJourney);
+      window.removeEventListener("resize", updateJourney);
+    };
+  }, []);
+
   return (
     <main className="about-page">
       <SiteNav home />
@@ -88,7 +121,7 @@ export default function Home() {
           <div className="about-hero-bottom">
             <p>{profile.description}</p>
             <div className="about-contact-links" aria-label="Contact links">
-              <a href={`mailto:${profile.email}`}>Email</a>
+              <ContactCard className="about-contact-trigger">Email</ContactCard>
               <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
             </div>
           </div>
@@ -243,7 +276,7 @@ export default function Home() {
         <LiquidField dark />
         <div className="about-footer-content" data-reveal>
           <h2>Let&apos;s connect!</h2>
-          <a className="about-footer-link" href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
+          <a className="about-footer-link" href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
         </div>
       </footer>
     </main>

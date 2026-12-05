@@ -82,12 +82,21 @@ export function NoiseToActionCaseStudy({ project }: { project: Project }) {
     const updateActive = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const marker = window.innerHeight * 0.44;
+        const isMobile = window.innerWidth <= 700;
+        const marker = window.innerHeight * (isMobile ? 0.62 : 0.44);
         let current = 0;
         steps.forEach((step, index) => {
           if (step.getBoundingClientRect().top <= marker) current = index;
         });
         steps.slice(0, current + 1).forEach((step) => step.classList.add("is-visible"));
+        if (isMobile) {
+          const stories = journeyRef.current?.querySelector<HTMLElement>(".architecture-stories");
+          if (stories) {
+            const bounds = stories.getBoundingClientRect();
+            const progress = Math.max(0, Math.min(1, (marker - bounds.top - 38) / Math.max(1, bounds.height - 82)));
+            stories.style.setProperty("--architecture-progress", String(progress));
+          }
+        }
         setActiveStep(current);
       });
     };
@@ -111,7 +120,7 @@ export function NoiseToActionCaseStudy({ project }: { project: Project }) {
           <div className="case-hero-copy">
             <h1>From market data to a live dashboard.</h1>
             <p className="case-lede">
-              Noise to Action began with a Python script that batch-looped the same constrained portfolio prompt through two models. I engineered those responses into fixed portfolios, then built an automated pipeline that pulls new market closes, calculates the results, generates fresh commentary, and publishes it all to a live dashboard.
+              I wanted to know what would happen if I asked AI to choose stocks again and again. Would it keep making the same choices? And how would those choices compare with random picks and the wider market? That question became a live experiment. The dashboard tracks the results as prices change and explains what is driving them.
             </p>
             <div className="case-hero-actions">
               {project.liveUrl ? <a className="button button-coral" href={project.liveUrl} target="_blank" rel="noreferrer">Open the live experiment</a> : null}
@@ -162,8 +171,9 @@ export function NoiseToActionCaseStudy({ project }: { project: Project }) {
               </ol>
             </aside>
             <div className="architecture-stories">
-              {architecture.map((step) => (
+              {architecture.map((step, index) => (
                 <section className="architecture-step" id={`architecture-${step.key}`} key={step.key} aria-label={step.label}>
+                  {(index === 0 || index === 2 || index === 5) && <span className="architecture-step-phase">{step.phase}</span>}
                   <h3>{step.title}</h3>
                   <p className="architecture-step-body">{step.body}</p>
                   <div className="architecture-step-flow" aria-label={`${step.label} data flow`}>

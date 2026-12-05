@@ -45,7 +45,7 @@ export const projects: Project[] = [
     summary:
       "A personal finance dashboard built from parsed PDF, CSV, and Excel statements, with account API connections planned as a second path into the same data model (sample data).",
     description:
-      "I built the statement-ingestion side of a two-path finance pipeline. Supported PDF, CSV, and Excel files are parsed and checked before Python exports a dashboard-ready snapshot. Direct account API connections are the planned second input.",
+      "My financial picture was spread across statements and exports from different accounts. I built a way to bring those files together, check the numbers, and see the whole picture in one dashboard: what came in, what went out, and how my savings and investments were doing. The demo uses sample data, with direct account connections planned next.",
     liveUrl: "https://personal-finance-dashboard-demo.vercel.app",
     previewImage: "/projects/sankey-personal-finance-preview.png",
     tags: ["Extraction", "Personal Finance", "Dashboard", "Data Pipeline"],

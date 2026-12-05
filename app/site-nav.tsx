@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { profile } from "@/lib/about";
+import { ContactCard } from "./contact-card";
 
 type NavDoodleKind = "eyes" | "typing" | "crane" | "wave";
 
@@ -62,14 +62,13 @@ function NavDoodle({ kind }: { kind: NavDoodleKind }) {
   );
 }
 
-function AnimatedNavLink({ href, kind, label, contact = false }: {
+function AnimatedNavLink({ href, kind, label }: {
   href: string;
   kind: NavDoodleKind;
   label: string;
-  contact?: boolean;
 }) {
   return (
-    <a className={`animated-nav-link${contact ? " about-nav-contact" : ""}`} href={href}>
+    <a className="animated-nav-link" href={href}>
       <NavDoodle kind={kind} />
       <span className="nav-link-label">{label}</span>
     </a>
@@ -104,7 +103,10 @@ export function SiteNav({ home = false }: { home?: boolean }) {
         <AnimatedNavLink href={section("roadmap")} kind="eyes" label="About" />
         <AnimatedNavLink href={section("work")} kind="typing" label="Work" />
         <AnimatedNavLink href={section("projects")} kind="crane" label="Projects" />
-        <AnimatedNavLink href={`mailto:${profile.email}`} kind="wave" label="Say hello" contact />
+        <ContactCard className="animated-nav-link about-nav-contact">
+          <NavDoodle kind="wave" />
+          <span className="nav-link-label">Say hello</span>
+        </ContactCard>
       </nav>
     </header>
   );
