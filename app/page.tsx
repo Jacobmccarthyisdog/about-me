@@ -250,8 +250,9 @@ export default function Home() {
           <h2 id="about-projects-title">Things I build to understand things better</h2>
         </div>
         <div className="project-strips">
-          {projects.map((project) => (
-            <Link className="project-strip" data-reveal href={`/projects/${project.slug}`} key={project.slug}>
+          {projects.map((project) => {
+            const content = (
+              <>
               <div className={`project-strip-image${project.slug === "noise-to-action" ? " project-strip-image--nta" : ""}`}>
                 {project.previewImage ? (
                   <>
@@ -265,10 +266,21 @@ export default function Home() {
                 <p className="project-strip-meta">{project.status}</p>
                 <h3>{project.title}</h3>
                 <p>{project.summary}</p>
-                <span>Read the case study</span>
+                {project.liveUrl ? <span>Read the case study</span> : null}
               </div>
-            </Link>
-          ))}
+              </>
+            );
+
+            return project.liveUrl ? (
+              <Link className="project-strip" data-reveal href={`/projects/${project.slug}`} key={project.slug}>
+                {content}
+              </Link>
+            ) : (
+              <article className="project-strip" data-reveal key={project.slug}>
+                {content}
+              </article>
+            );
+          })}
         </div>
       </section>
 
